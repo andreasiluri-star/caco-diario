@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#5D2F0F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Caco Diario" />
+  <meta name="description" content="Il tuo diario quotidiano della cacca. Conta, traccia, sorridi." />
+
+  <title>Caco Diario</title>
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Geist:wght@300..700&display=swap" rel="stylesheet" />
+
+  <!-- React, Babel, Recharts via CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Tailwind via CDN (zero build step) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    html, body, #root { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Geist", system-ui, -apple-system, sans-serif;
+      background: #F5E6CE;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    @keyframes bump {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.22) rotate(-8deg); }
+      60% { transform: scale(0.95) rotate(6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .bump { animation: bump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float { animation: float 4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-type="module">
+    const { useState, useEffect } = React;
+    const { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, CartesianGrid } = Recharts;
+
+    const DAYS_IT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+    const STORAGE_KEY = 'caco-diario-history';
+
+    const dateKey = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    // FIERO
+    const Fiero = ({ size = 130, steam = true, id = 'main' }) => (
+      <svg viewBox="0 0 100 100" width={size} height={size} style={{ display: 'block' }}>
+        <defs>
+          <radialGradient id={`fieroFill-${id}`} cx="0.5" cy="0.4" r="0.7">
+            <stop offset="0%" stopColor="#A05420" />
+            <stop offset="60%" stopColor="#6E3614" />
+            <stop offset="100%" stopColor="#2D1607" />
+          </radialGradient>
+          <radialGradient id={`fieroGlow-${id}`} cx="0.35" cy="0.35" r="0.45">
+            <stop offset="0%" stopColor="rgba(255, 220, 170, 0.5)" />
+            <stop offset="100%" stopColor="rgba(255, 220, 170, 0)" />
+          </radialGradient>
+          <filter id={`fieroShadow-${id}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" />
+            <feOffset dy="3" />
+            <feComponentTransfer><feFuncA type="linear" slope="0.35" /></feComponentTransfer>
+            <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+        {steam && (
+          <g fill="none" stroke="#8B4513" strokeWidth="2.5" strokeLinecap="round" opacity="0.55">
+            <path d="M 38 14 Q 36 8, 40 4">
+              <animate attributeName="opacity" values="0.2;0.7;0.2" dur="2.4s" repeatCount="indefinite" />
+            </path>
+            <path d="M 50 12 Q 52 6, 48 2">
+              <animate attributeName="opacity" values="0.7;0.2;0.7" dur="2.4s" repeatCount="indefinite" />
+            </path>
+            <path d="M 62 14 Q 64 8, 60 4">
+              <animate attributeName="opacity" values="0.4;0.8;0.4" dur="2.4s" repeatCount="indefinite" />
+            </path>
+          </g>
+        )}
+        <g filter={`url(#fieroShadow-${id})`}>
+          <path d="M 16 92 Q 10 78, 20 70 Q 12 60, 24 56 L 76 56 Q 88 60, 80 70 Q 90 78, 84 92 Q 50 98, 16 92 Z" fill={`url(#fieroFill-${id})`} stroke="#2A1810" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M 26 56 Q 22 46, 32 40 L 68 40 Q 78 46, 74 56" fill={`url(#fieroFill-${id})`} stroke="#2A1810" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M 36 40 Q 34 28, 42 24 L 58 24 Q 66 28, 64 40" fill={`url(#fieroFill-${id})`} stroke="#2A1810" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M 44 24 Q 42 14, 48 10 Q 54 8, 56 14 Q 58 22, 56 24" fill={`url(#fieroFill-${id})`} stroke="#2A1810" strokeWidth="2.5" strokeLinejoin="round" />
+          <ellipse cx="42" cy="62" rx="22" ry="13" fill={`url(#fieroGlow-${id})`} />
+          <path d="M 28 72 Q 36 78, 44 72" stroke="#2A1810" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 56 72 Q 64 78, 72 72" stroke="#2A1810" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 32 82 Q 50 94, 68 82" stroke="#2A1810" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M 36 83 Q 50 90, 64 83" stroke="#2A1810" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.5" />
+          <ellipse cx="24" cy="80" rx="4" ry="2.5" fill="#E89070" opacity="0.55" />
+          <ellipse cx="76" cy="80" rx="4" ry="2.5" fill="#E89070" opacity="0.55" />
+        </g>
+      </svg>
+    );
+
+    function CacoDiario() {
+      const [count, setCount] = useState(0);
+      const [history, setHistory] = useState({});
+      const [view, setView] = useState('home');
+      const [bumpKey, setBumpKey] = useState(0);
+      const today = dateKey(new Date());
+
+      // Load from localStorage on mount
+      useEffect(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const hist = JSON.parse(raw);
+            setHistory(hist);
+            setCount(hist[today] || 0);
+          }
+        } catch (e) { /* empty */ }
+      }, []);
+
+      const persist = (newHistory) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(newHistory));
+        } catch (e) { console.error(e); }
+      };
+
+      const increment = () => {
+        const newCount = count + 1;
+        const newHistory = { ...history, [today]: newCount };
+        setCount(newCount);
+        setHistory(newHistory);
+        persist(newHistory);
+        setBumpKey(k => k + 1);
+      };
+
+      const decrement = () => {
+        if (count <= 0) return;
+        const newCount = count - 1;
+        const newHistory = { ...history, [today]: newCount };
+        if (newCount === 0) delete newHistory[today];
+        setCount(newCount);
+        setHistory(newHistory);
+        persist(newHistory);
+      };
+
+      const last7 = (() => {
+        const arr = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const k = dateKey(d);
+          arr.push({ date: k, label: DAYS_IT[d.getDay()], dayNum: d.getDate(), count: history[k] || 0, isToday: i === 0 });
+        }
+        return arr;
+      })();
+
+      const totalWeek = last7.reduce((s, d) => s + d.count, 0);
+      const avgWeek = (totalWeek / 7).toFixed(1);
+      const bestDay = Math.max(...last7.map(d => d.count), 0);
+
+      const todayLabel = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const titleFont = {
+        fontFamily: '"Permanent Marker", cursive',
+        fontWeight: 400,
+        letterSpacing: '-0.005em',
+      };
+
+      return (
+        <div className="min-h-screen w-full pb-12" style={{
+          background: 'radial-gradient(ellipse at top, #FFF4E0 0%, #F5E6CE 50%, #EDD9B8 100%)',
+          color: '#2A1810',
+        }}>
+          {/* Header */}
+          <div className="px-6 pt-12 pb-4 flex items-end justify-between">
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.25em] mb-1" style={{ color: 'rgba(58, 30, 16, 0.5)' }}>Tracker</div>
+              <h1 style={titleFont} className="text-4xl leading-none">Caco Diario</h1>
+            </div>
+            <div className="text-right text-[11px] capitalize" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>{todayLabel}</div>
+          </div>
+
+          {/* Tabs */}
+          <div className="px-6 pb-5">
+            <div className="flex gap-1 p-1 rounded-full" style={{ background: 'rgba(58, 30, 16, 0.08)' }}>
+              {[
+                { id: 'home', label: 'Oggi' },
+                { id: 'chart', label: 'Storico' },
+                { id: 'widget', label: 'Widget' },
+              ].map(t => (
+                <button key={t.id} onClick={() => setView(t.id)}
+                  className="flex-1 py-2 rounded-full text-sm font-medium transition-all"
+                  style={view === t.id
+                    ? { background: 'white', color: '#2A1810', boxShadow: '0 2px 6px rgba(58, 30, 16, 0.08)' }
+                    : { color: 'rgba(58, 30, 16, 0.55)' }}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* HOME */}
+          {view === 'home' && (
+            <div className="px-6">
+              <div className="rounded-[32px] px-6 pt-8 pb-7 text-center" style={{
+                background: 'linear-gradient(180deg, #FFFEFB 0%, #FBF4E5 100%)',
+                boxShadow: '0 24px 60px -24px rgba(58, 30, 16, 0.25), inset 0 1px 0 rgba(255,255,255,0.9)',
+              }}>
+                <div key={bumpKey} className="bump mb-3 inline-block">
+                  <Fiero size={130} id="home" />
+                </div>
+                <div style={titleFont} className="text-8xl leading-none">{count}</div>
+                <div className="text-[13px] mt-2 mb-7" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>
+                  {count === 1 ? 'volta oggi' : 'volte oggi'}
+                </div>
+                <div className="flex items-center justify-center gap-5">
+                  <button onClick={decrement} disabled={count <= 0}
+                    className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-light disabled:opacity-25 active:scale-90 transition-transform"
+                    style={{ background: 'white', color: '#3A1E10', boxShadow: '0 6px 16px rgba(58, 30, 16, 0.12)' }}>−</button>
+                  <button onClick={increment}
+                    className="w-20 h-20 rounded-full flex items-center justify-center text-4xl font-light active:scale-90 transition-transform"
+                    style={{ background: 'linear-gradient(135deg, #8B4513 0%, #5D2F0F 100%)', color: '#FFF4E0', boxShadow: '0 10px 24px rgba(89, 47, 22, 0.45)' }}>+</button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mt-4">
+                {[
+                  { label: 'Settimana', value: totalWeek },
+                  { label: 'Media/gg', value: avgWeek },
+                  { label: 'Record', value: bestDay },
+                ].map(s => (
+                  <div key={s.label} className="rounded-2xl p-3 text-center" style={{ background: 'rgba(255,255,255,0.55)' }}>
+                    <div style={titleFont} className="text-2xl leading-none">{s.value}</div>
+                    <div className="text-[10px] uppercase tracking-wider mt-1.5" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* CHART */}
+          {view === 'chart' && (
+            <div className="px-6">
+              <div className="rounded-[28px] p-5 mb-3" style={{
+                background: 'linear-gradient(180deg, #FFFEFB 0%, #FBF4E5 100%)',
+                boxShadow: '0 20px 60px -24px rgba(58, 30, 16, 0.2)',
+              }}>
+                <div className="flex items-baseline justify-between mb-4">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>Ultimi 7 giorni</div>
+                    <div style={titleFont} className="text-3xl mt-1">
+                      {totalWeek} <span className="text-sm" style={{ color: 'rgba(58, 30, 16, 0.5)', fontFamily: '"Geist", sans-serif' }}>totali</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div style={titleFont} className="text-xl">{avgWeek}</div>
+                    <div className="text-[10px] uppercase tracking-wider" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>media/gg</div>
+                  </div>
+                </div>
+                <div style={{ height: 200 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={last7} margin={{ top: 16, right: 0, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="2 4" stroke="rgba(58, 30, 16, 0.1)" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#5D3520' }} axisLine={false} tickLine={false} />
+                      <YAxis hide allowDecimals={false} />
+                      <Tooltip cursor={{ fill: 'rgba(58, 30, 16, 0.05)' }}
+                        contentStyle={{ background: '#3A1E10', border: 'none', borderRadius: 12, color: '#FFF4E0', fontSize: 12, padding: '6px 10px' }}
+                        labelStyle={{ color: '#FFF4E0', fontWeight: 600 }}
+                        formatter={(v) => [`${v}`, 'cacche']} />
+                      <Bar dataKey="count" radius={[8, 8, 0, 0]}>
+                        {last7.map((d, i) => <Cell key={i} fill={d.isToday ? '#C8633E' : '#8B4513'} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="rounded-[24px] overflow-hidden" style={{ background: 'rgba(255,255,255,0.55)' }}>
+                {last7.slice().reverse().map((d, i) => (
+                  <div key={d.date} className="flex items-center justify-between px-5 py-3.5"
+                    style={i !== 6 ? { borderBottom: '1px solid rgba(58, 30, 16, 0.08)' } : {}}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 text-center">
+                        <div className="text-[10px] uppercase tracking-wider" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>{d.label}</div>
+                        <div style={titleFont} className="text-lg leading-none mt-0.5">{d.dayNum}</div>
+                      </div>
+                      {d.isToday && (
+                        <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold tracking-wider" style={{ background: '#C8633E', color: 'white' }}>OGGI</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: Math.min(d.count, 5) }).map((_, idx) => (
+                          <Fiero key={idx} size={20} steam={false} id={`list-${d.date}-${idx}`} />
+                        ))}
+                        {d.count > 5 && <span className="text-xs ml-1" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>+{d.count - 5}</span>}
+                      </div>
+                      <span style={titleFont} className="text-lg w-6 text-right">{d.count}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* WIDGET */}
+          {view === 'widget' && (
+            <div className="px-6">
+              <div className="text-[13px] mb-5 leading-relaxed" style={{ color: 'rgba(58, 30, 16, 0.7)' }}>
+                Anteprima del widget — formato piccolo, come quelli iOS.
+              </div>
+              <div className="mx-auto" style={{ width: 140 }}>
+                <div className="rounded-[26px] p-3.5 float relative overflow-hidden" style={{
+                  background: 'linear-gradient(135deg, #3A1E10 0%, #5D2F0F 60%, #8B4513 100%)',
+                  boxShadow: '0 24px 50px -12px rgba(58, 30, 16, 0.55), inset 0 1px 0 rgba(255, 244, 224, 0.15)',
+                  aspectRatio: '1/1',
+                }}>
+                  <div className="h-full flex flex-col justify-between" style={{ color: '#FFF4E0' }}>
+                    <div className="flex items-start justify-between">
+                      <div className="text-[8px] uppercase tracking-[0.2em] opacity-60 mt-0.5">Oggi</div>
+                      <div style={{ marginTop: -4, marginRight: -4 }}>
+                        <Fiero size={38} id="widget" />
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ ...titleFont, color: '#FFF4E0' }} className="text-5xl leading-none">{count}</div>
+                      <div className="text-[9px] opacity-60 mt-1.5">{count === 1 ? 'volta' : 'volte'} · media {avgWeek}</div>
+                    </div>
+                  </div>
+                </div>
+                <div style={titleFont} className="text-center mt-2">
+                  <span className="text-base">Caco Diario</span>
+                </div>
+              </div>
+
+              <div className="mt-7 rounded-2xl p-4 text-[12px] leading-relaxed" style={{ background: 'rgba(255,255,255,0.55)', color: 'rgba(58, 30, 16, 0.85)' }}>
+                <div className="font-semibold mb-2.5 text-[13px]">Come aggiungere alla home:</div>
+                <div className="space-y-2">
+                  <div><b>iPhone (Safari):</b> Condividi → <i>Aggiungi a schermata Home</i>.</div>
+                  <div><b>Android (Chrome):</b> menu ⋮ → <i>Aggiungi a schermata Home</i>.</div>
+                  <div className="pt-2 text-[11px] italic" style={{ color: 'rgba(58, 30, 16, 0.55)' }}>
+                    I widget nativi che si aggiornano da soli sulla home richiedono un'app vera (Swift/Kotlin). Questa è la versione web più vicina.
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<CacoDiario />);
+  </script>
+</body>
+</html>

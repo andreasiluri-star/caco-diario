@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="0.5" cy="0.3" r="0.9">
+      <stop offset="0%" stop-color="#FFF4E0"/>
+      <stop offset="60%" stop-color="#F5E6CE"/>
+      <stop offset="100%" stop-color="#E8D5B0"/>
+    </radialGradient>
+    <radialGradient id="poopFill" cx="0.5" cy="0.4" r="0.7">
+      <stop offset="0%" stop-color="#A05420"/>
+      <stop offset="60%" stop-color="#6E3614"/>
+      <stop offset="100%" stop-color="#2D1607"/>
+    </radialGradient>
+    <radialGradient id="poopGlow" cx="0.35" cy="0.35" r="0.45">
+      <stop offset="0%" stop-color="rgba(255, 220, 170, 0.5)"/>
+      <stop offset="100%" stop-color="rgba(255, 220, 170, 0)"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="12"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded square background (iOS-style) -->
+  <rect width="512" height="512" rx="115" ry="115" fill="url(#bg)"/>
+
+  <!-- Centered Fiero, scaled up. Original viewBox 0..100 -> map to 96..416 (320 wide, centered) -->
+  <g transform="translate(96, 96) scale(3.2)">
+    <!-- Steam (static for favicon) -->
+    <g fill="none" stroke="#8B4513" stroke-width="2.5" stroke-linecap="round" opacity="0.6">
+      <path d="M 38 14 Q 36 8, 40 4"/>
+      <path d="M 50 12 Q 52 6, 48 2"/>
+      <path d="M 62 14 Q 64 8, 60 4"/>
+    </g>
+
+    <g filter="url(#shadow)">
+      <!-- Body tiers -->
+      <path d="M 16 92 Q 10 78, 20 70 Q 12 60, 24 56 L 76 56 Q 88 60, 80 70 Q 90 78, 84 92 Q 50 98, 16 92 Z"
+            fill="url(#poopFill)" stroke="#2A1810" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 26 56 Q 22 46, 32 40 L 68 40 Q 78 46, 74 56"
+            fill="url(#poopFill)" stroke="#2A1810" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 36 40 Q 34 28, 42 24 L 58 24 Q 66 28, 64 40"
+            fill="url(#poopFill)" stroke="#2A1810" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M 44 24 Q 42 14, 48 10 Q 54 8, 56 14 Q 58 22, 56 24"
+            fill="url(#poopFill)" stroke="#2A1810" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="42" cy="62" rx="22" ry="13" fill="url(#poopGlow)"/>
+
+      <!-- Face -->
+      <path d="M 28 72 Q 36 78, 44 72" stroke="#2A1810" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M 56 72 Q 64 78, 72 72" stroke="#2A1810" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M 32 82 Q 50 94, 68 82" stroke="#2A1810" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M 36 83 Q 50 90, 64 83" stroke="#2A1810" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.5"/>
+      <ellipse cx="24" cy="80" rx="4" ry="2.5" fill="#E89070" opacity="0.55"/>
+      <ellipse cx="76" cy="80" rx="4" ry="2.5" fill="#E89070" opacity="0.55"/>
+    </g>
+  </g>
+</svg>

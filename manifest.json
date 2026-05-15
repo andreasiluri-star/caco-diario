@@ -1,0 +1,26 @@
+{
+  "name": "Caco Diario",
+  "short_name": "Caco Diario",
+  "description": "Il tuo diario quotidiano della cacca. Conta, traccia, sorridi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5E6CE",
+  "theme_color": "#5D2F0F",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
